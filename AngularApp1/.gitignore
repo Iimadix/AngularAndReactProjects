@@ -1,0 +1,14 @@
+# Node / React / Angular
+node_modules/
+dist/
+.angular/
+
+# Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+*.db-shm
+*.db-wal

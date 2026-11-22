@@ -1,0 +1,61 @@
+<header>
+  <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <div class="container-fluid">
+      <a href="#top"
+         class="navbar-brand fw-bold text-primary"
+         (click)="$event.preventDefault(); switchTab('notes')">
+        САМОПОЗНАНОЧКА
+      </a>
+
+      <div class="navbar-collapse collapse show d-sm-inline-flex justify-content-between">
+        <ul class="navbar-nav flex-grow-1 nav-pills">
+          <li class="nav-item">
+            <button type="button"
+                    class="nav-link"
+                    [class.active]="activeTab === 'notes'"
+                    (click)="switchTab('notes')">
+              Заметки
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button"
+                    class="nav-link"
+                    [class.active]="activeTab === 'tasks'"
+                    (click)="switchTab('tasks')">
+              Задачи
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button"
+                    class="nav-link"
+                    [class.active]="activeTab === 'calendar'"
+                    (click)="switchTab('calendar')">
+              Календарь
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<div class="container">
+  <main role="main" class="pb-3">
+    <app-notes-section *ngIf="activeTab === 'notes'"></app-notes-section>
+
+    <app-tasks-section *ngIf="activeTab === 'tasks'"
+                       [tasks]="tasks"
+                       (saveTask)="handleSaveTask($event)"
+                       (toggleTask)="handleToggleTask($event)"
+                       (deleteTask)="handleDeleteTask($event)"></app-tasks-section>
+
+    <app-calendar-section *ngIf="activeTab === 'calendar'"
+                          [tasks]="tasks"
+                          (saveTask)="handleSaveTask($event)"
+                          (deleteTask)="handleDeleteTask($event)"></app-calendar-section>
+  </main>
+</div>
+
+<footer class="border-top footer text-muted">
+  <div class="container">&copy; 2026 - САМОПОЗНАНОЧКА</div>
+</footer>

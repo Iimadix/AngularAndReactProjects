@@ -1,0 +1,74 @@
+<div class="modal fade show d-block"
+     tabindex="-1"
+     style="background-color: rgba(0, 0, 0, 0.5)"
+     (click)="close.emit()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content shadow">
+      <div class="modal-header bg-light">
+        <h5 class="modal-title">{{ note ? 'Редактировать заметку' : 'Новая заметка' }}</h5>
+        <button type="button" class="btn-close" aria-label="Закрыть" (click)="close.emit()"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="noteTitle" class="form-label fw-bold">Заголовок</label>
+          <input type="text"
+                 id="noteTitle"
+                 class="form-control"
+                 placeholder="Введите заголовок..."
+                 [(ngModel)]="title" />
+        </div>
+
+        <div class="mb-3">
+          <label for="noteCategory" class="form-label fw-bold">Тег / Категория</label>
+          <input type="text"
+                 id="noteCategory"
+                 class="form-control"
+                 placeholder="Например: Учеба, Работа..."
+                 [(ngModel)]="category" />
+        </div>
+
+        <div class="mb-3 form-check">
+          <input type="checkbox" class="form-check-input" id="noteIsPinned" [(ngModel)]="isPinned" />
+          <label class="form-check-label fw-bold" for="noteIsPinned">Закрепить заметку</label>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Текст заметки</label>
+          <app-quill-editor [initialHtml]="note ? note.content : ''"
+                            (contentChange)="onEditorChange($event)"></app-quill-editor>
+        </div>
+
+        <div class="mb-3">
+          <label for="noteAttachments" class="form-label fw-bold">Вложенные файлы (отдельно)</label>
+          <input type="file"
+                 id="noteAttachments"
+                 class="form-control mb-2"
+                 multiple
+                 (change)="onFilesSelected($event)" />
+
+          <div *ngIf="existingAttachments.length > 0" class="small text-muted">
+            <strong>Существующие файлы:</strong>
+            <div class="d-flex flex-wrap gap-2 mt-1">
+              <span *ngFor="let att of existingAttachments"
+                    class="badge bg-secondary d-flex align-items-center gap-1 p-2">
+                <a [href]="att.filePath" target="_blank" class="text-white text-decoration-none">
+                  {{ att.fileName }}
+                </a>
+                <button type="button"
+                        class="btn-close btn-close-white btn-sm"
+                        title="Удалить файл"
+                        (click)="removeAttachment(att.id)"></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="close.emit()">Отмена</button>
+        <button type="button" class="btn btn-primary px-4" (click)="submit()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>

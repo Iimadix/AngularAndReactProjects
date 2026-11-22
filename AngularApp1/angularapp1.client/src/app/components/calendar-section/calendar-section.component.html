@@ -1,0 +1,85 @@
+<div class="container mt-4 mx-auto" style="max-width: 900px">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Календарь задач</h2>
+    <button type="button"
+            class="btn btn-success rounded-circle shadow"
+            style="width: 50px; height: 50px; font-size: 24px; line-height: 1"
+            (click)="openCreateForToday()"
+            title="Добавить задачу на сегодня">
+      +
+    </button>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="changeMonth(-1)">
+          Пред.
+        </button>
+        <h4 class="mb-0 fw-bold">{{ monthTitle }}</h4>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="changeMonth(1)">
+          След.
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="calendar-table">
+          <thead>
+            <tr>
+              <th>Пн</th>
+              <th>Вт</th>
+              <th>Ср</th>
+              <th>Чт</th>
+              <th>Пт</th>
+              <th>Сб</th>
+              <th>Вс</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let week of weeks">
+              <ng-container *ngFor="let cell of week">
+                <td *ngIf="!cell.isCurrentMonth" class="calendar-other-month">
+                  <div class="calendar-day-number">{{ cell.day }}</div>
+                </td>
+
+                <td *ngIf="cell.isCurrentMonth"
+                    class="calendar-day-cell"
+                    [ngClass]="{
+                    'calendar-past-day': cell.isPast,
+                    'calendar-today': cell.isToday
+                  }"
+                    [title]="
+                    cell.isPast
+                      ? 'Нельзя добавить задачу в прошлое'
+                      : 'Нажмите, чтобы добавить задачу на этот день'
+                  "
+                    (click)="openCreateForDay(cell)">
+                  <div class="calendar-day-number d-flex justify-content-between align-items-center">
+                    <span>{{ cell.day }}</span>
+                    <span *ngIf="!cell.isPast" class="calendar-add-hint">+</span>
+                  </div>
+                  <div style="max-height: 70px; overflow-y: auto">
+                    <div *ngFor="let t of cell.tasks"
+                         class="calendar-task-item"
+                         [ngClass]="['priority-' + t.priority, t.isCompleted ? 'completed' : '']"
+                         [title]="t.title"
+                         (click)="openEditModal(t, $event)">
+                      {{ t.isCompleted ? '✅ ' : '' }}{{ t.title }}
+                    </div>
+                  </div>
+                </td>
+              </ng-container>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <app-task-modal *ngIf="modalOpen"
+                  [task]="editingTask"
+                  [initialDate]="initialDate"
+                  (close)="closeModal()"
+                  (save)="onSave($event)"
+                  (delete)="onDelete($event)"></app-task-modal>
+</div>

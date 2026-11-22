@@ -1,0 +1,102 @@
+<div class="container mt-4 position-relative">
+  <div class="mx-auto" style="max-width: 600px">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="mb-0">{{ isViewingTrash ? 'КОРЗИНА' : 'ЗАМЕТОЧКИ' }}</h2>
+      <div>
+        <button type="button"
+                class="btn btn-outline-secondary btn-sm me-2"
+                (click)="toggleTrashView()">
+          {{ isViewingTrash ? '📝 К заметкам' : '🗑️ Корзина' }}
+        </button>
+        <button *ngIf="!isViewingTrash"
+                type="button"
+                class="btn btn-primary rounded-circle shadow"
+                style="width: 50px; height: 50px; font-size: 24px; line-height: 1"
+                (click)="openCreateModal()"
+                title="Добавить заметку">
+          +
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!isViewingTrash">
+      <div *ngIf="notes.length === 0" class="text-center text-muted">Заметок пока нет.</div>
+
+      <div *ngFor="let note of notes"
+           class="card mb-3 shadow-sm note-card"
+           [ngClass]="{ 'border-primary bg-light': note.isPinned }"
+           style="cursor: pointer"
+           (click)="openEditModal(note)">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span *ngIf="note.category" class="badge bg-info text-dark me-2">
+                #{{ note.category }}
+              </span>
+              <h5 class="card-title fw-bold mb-0 d-inline-block" style="word-break: break-word">
+                {{ note.title }}
+              </h5>
+            </div>
+            <div class="d-flex align-items-center">
+              <button type="button"
+                      class="btn btn-sm btn-outline-warning border-0"
+                      [title]="note.isPinned ? 'Открепить' : 'Закрепить'"
+                      (click)="togglePin(note.id, $event)">
+                📌
+              </button>
+              <button type="button"
+                      class="btn btn-sm btn-outline-danger border-0 fw-bold"
+                      title="В корзину"
+                      (click)="softDelete(note.id, $event)">
+                &times;
+              </button>
+            </div>
+          </div>
+
+          <small class="text-muted d-block mb-2">{{ formatDate(note.createdAt) }}</small>
+
+          <div class="card-text ql-editor p-0 mb-2"
+               style="max-height: 250px; overflow: auto"
+               [innerHTML]="trustHtml(note.content)"></div>
+
+          <div *ngIf="note.attachments && note.attachments.length > 0" class="mt-3 pt-2 border-top">
+            <strong>Вложения:</strong>
+            <ul class="mb-0 ps-3">
+              <li *ngFor="let att of note.attachments" (click)="$event.stopPropagation()">
+                <a [href]="att.filePath" target="_blank">{{ att.fileName }}</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="isViewingTrash">
+      <div *ngIf="trashNotes.length === 0" class="text-center text-muted">Корзина пуста.</div>
+
+      <div *ngFor="let note of trashNotes" class="card mb-3 shadow-sm border-danger">
+        <div class="card-body">
+          <h5 class="card-title fw-bold">{{ note.title }}</h5>
+          <div class="card-text ql-editor p-0 mb-2"
+               style="max-height: 150px; overflow: auto"
+               [innerHTML]="trustHtml(note.content)"></div>
+          <div class="d-flex justify-content-between mt-3">
+            <button type="button" class="btn btn-sm btn-success" (click)="restore(note.id)">
+              ♻️ Восстановить
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    (click)="permanentDelete(note.id)">
+              ❌ Удалить навсегда
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <app-note-modal *ngIf="modalOpen"
+                  [note]="editingNote"
+                  (close)="closeModal()"
+                  (save)="handleSave($event)"></app-note-modal>
+</div>
