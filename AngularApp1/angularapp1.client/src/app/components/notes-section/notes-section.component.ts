@@ -15,6 +15,9 @@ export class NotesSectionComponent implements OnInit {
   modalOpen = false;
   editingNote: Note | null = null;
 
+  searchQuery = '';
+  selectedCategory = '';
+
   constructor(
     private api: ApiService,
     private sanitizer: DomSanitizer
@@ -22,6 +25,51 @@ export class NotesSectionComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadNotes();
+  }
+
+  private stripHtml(html: string): string {
+    if (!html) return '';
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    return (div.textContent || div.innerText || '').trim();
+  }
+
+  get baseList(): Note[] {
+    if (!this.isViewingTrash) {
+      return [...this.notes]
+        .filter((n) => !n.isDeleted)
+        .sort((a, b) => {
+          if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+    }
+    return [...this.trashNotes].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  get categories(): string[] {
+    const set = new Set<string>();
+    this.baseList.forEach((n) => {
+      if (n.category && n.category.trim()) {
+        set.add(n.category.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'));
+  }
+
+  get visibleNotes(): Note[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.baseList.filter((n) => {
+      if (this.selectedCategory && (n.category || '').trim() !== this.selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const inTitle = (n.title || '').toLowerCase().includes(q);
+      const inCategory = (n.category || '').toLowerCase().includes(q);
+      const inText = this.stripHtml(n.content).toLowerCase().includes(q);
+      return inTitle || inCategory || inText;
+    });
   }
 
   trustHtml(html: string): SafeHtml {
@@ -42,6 +90,7 @@ export class NotesSectionComponent implements OnInit {
 
   toggleTrashView(): void {
     this.isViewingTrash = !this.isViewingTrash;
+    this.selectedCategory = '';
     if (this.isViewingTrash) {
       this.loadTrash();
     } else {
@@ -60,6 +109,14 @@ export class NotesSectionComponent implements OnInit {
     this.api.getTrashNotes().subscribe({
       next: (data) => (this.trashNotes = data),
       error: (err) => console.error('Ошибка загрузки корзины:', err),
+    });
+  }
+
+  emptyTrash(): void {
+    if (!confirm('Удалить все заметки из корзины навсегда? Это действие необратимо.')) return;
+    this.api.emptyTrash().subscribe({
+      next: () => this.loadTrash(),
+      error: () => alert('Не удалось очистить корзину'),
     });
   }
 

@@ -22,6 +22,10 @@ export class ApiService {
     );
   }
 
+  emptyTrash(): Observable<void> {
+    return this.http.delete<void>('/api/notes/trash');
+  }
+
   createNote(formData: FormData): Observable<Note> {
     return this.http.post<Note>('/api/notes', formData);
   }

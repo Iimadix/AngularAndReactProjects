@@ -1,10 +1,16 @@
 <div class="container mt-4 position-relative">
   <div class="mx-auto" style="max-width: 600px">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="mb-0">{{ isViewingTrash ? 'КОРЗИНА' : 'ЗАМЕТОЧКИ' }}</h2>
-      <div>
+      <div class="d-flex align-items-center gap-2">
+        <button *ngIf="isViewingTrash && baseList.length > 0"
+                type="button"
+                class="btn btn-danger btn-sm"
+                (click)="emptyTrash()">
+          Очистить корзину
+        </button>
         <button type="button"
-                class="btn btn-outline-secondary btn-sm me-2"
+                class="btn btn-outline-secondary btn-sm"
                 (click)="toggleTrashView()">
           {{ isViewingTrash ? '📝 К заметкам' : '🗑️ Корзина' }}
         </button>
@@ -19,10 +25,36 @@
       </div>
     </div>
 
-    <ng-container *ngIf="!isViewingTrash">
-      <div *ngIf="notes.length === 0" class="text-center text-muted">Заметок пока нет.</div>
+    <div class="row g-2 mb-3">
+      <div class="col-sm-7">
+        <div class="input-group input-group-sm">
+          <input type="text"
+                 class="form-control"
+                 placeholder="Поиск по заголовку и тексту..."
+                 [(ngModel)]="searchQuery" />
+          <button *ngIf="searchQuery"
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="searchQuery = ''"
+                  title="Очистить поиск">
+            &times;
+          </button>
+        </div>
+      </div>
+      <div class="col-sm-5">
+        <select class="form-select form-select-sm" [(ngModel)]="selectedCategory">
+          <option value="">Все теги</option>
+          <option *ngFor="let cat of categories" [value]="cat">#{{ cat }}</option>
+        </select>
+      </div>
+    </div>
 
-      <div *ngFor="let note of notes"
+    <ng-container *ngIf="!isViewingTrash; else trashTemplate">
+      <div *ngIf="visibleNotes.length === 0" class="text-center text-muted">
+        {{ baseList.length === 0 ? 'Заметок пока нет.' : 'Ничего не найдено.' }}
+      </div>
+
+      <div *ngFor="let note of visibleNotes"
            class="card mb-3 shadow-sm note-card"
            [ngClass]="{ 'border-primary bg-light': note.isPinned }"
            style="cursor: pointer"
@@ -71,10 +103,12 @@
       </div>
     </ng-container>
 
-    <ng-container *ngIf="isViewingTrash">
-      <div *ngIf="trashNotes.length === 0" class="text-center text-muted">Корзина пуста.</div>
+    <ng-template #trashTemplate>
+      <div *ngIf="visibleNotes.length === 0" class="text-center text-muted">
+        {{ baseList.length === 0 ? 'Корзина пуста.' : 'В корзине ничего не найдено.' }}
+      </div>
 
-      <div *ngFor="let note of trashNotes" class="card mb-3 shadow-sm border-danger">
+      <div *ngFor="let note of visibleNotes" class="card mb-3 shadow-sm border-danger">
         <div class="card-body">
           <h5 class="card-title fw-bold">{{ note.title }}</h5>
           <div class="card-text ql-editor p-0 mb-2"
@@ -92,7 +126,7 @@
           </div>
         </div>
       </div>
-    </ng-container>
+    </ng-template>
   </div>
 
   <app-note-modal *ngIf="modalOpen"

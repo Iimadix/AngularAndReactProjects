@@ -32,6 +32,7 @@ export class CalendarSectionComponent implements OnInit, OnChanges {
   @Input() tasks: TodoTask[] = [];
   @Output() saveTask = new EventEmitter<Partial<TodoTask>>();
   @Output() deleteTask = new EventEmitter<number>();
+  @Output() toggleTask = new EventEmitter<number>();
 
   currentDate = new Date();
   todayStr = getTodayDateString();
@@ -50,6 +51,11 @@ export class CalendarSectionComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(): void {
+    this.buildCalendar();
+  }
+
+  goToToday(): void {
+    this.currentDate = new Date();
     this.buildCalendar();
   }
 

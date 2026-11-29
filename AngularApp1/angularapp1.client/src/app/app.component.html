@@ -52,6 +52,7 @@
     <app-calendar-section *ngIf="activeTab === 'calendar'"
                           [tasks]="tasks"
                           (saveTask)="handleSaveTask($event)"
+                          (toggleTask)="handleToggleTask($event)"
                           (deleteTask)="handleDeleteTask($event)"></app-calendar-section>
   </main>
 </div>

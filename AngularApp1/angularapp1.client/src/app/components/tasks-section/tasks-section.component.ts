@@ -15,6 +15,33 @@ export class TasksSectionComponent {
   modalOpen = false;
   editingTask: TodoTask | null = null;
 
+  searchQuery = '';
+  statusFilter: 'all' | 'active' | 'completed' = 'all';
+  priorityFilter = 'all';
+  sortBy: 'default' | 'dueDate' | 'priority' = 'default';
+
+  get filteredAndSortedTasks(): TodoTask[] {
+    const q = this.searchQuery.trim().toLowerCase();
+
+    const filtered = this.tasks.filter((t) => {
+      if (this.statusFilter === 'active' && t.isCompleted) return false;
+      if (this.statusFilter === 'completed' && !t.isCompleted) return false;
+      if (this.priorityFilter !== 'all' && String(t.priority) !== this.priorityFilter) return false;
+      if (!q) return true;
+      const inTitle = (t.title || '').toLowerCase().includes(q);
+      const inDesc = (t.description || '').toLowerCase().includes(q);
+      return inTitle || inDesc;
+    });
+
+    if (this.sortBy === 'dueDate') {
+      return [...filtered].sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+    }
+    if (this.sortBy === 'priority') {
+      return [...filtered].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    }
+    return filtered;
+  }
+
   openCreateModal(): void {
     this.editingTask = null;
     this.modalOpen = true;

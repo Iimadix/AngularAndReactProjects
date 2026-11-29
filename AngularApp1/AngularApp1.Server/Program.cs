@@ -205,6 +205,22 @@ app.MapDelete("/api/notes/{id:int}", async (int id, AppDbContext db) =>
     return Results.Ok();
 });
 
+app.MapDelete("/api/notes/trash", async (AppDbContext db) =>
+{
+    var trashNotes = await db.Notes
+        .Include(n => n.Attachments)
+        .Where(n => n.IsDeleted)
+        .ToListAsync();
+
+    if (trashNotes.Count == 0)
+        return Results.NoContent();
+
+    db.Notes.RemoveRange(trashNotes);
+    await db.SaveChangesAsync();
+
+    return Results.NoContent();
+});
+
 app.MapPatch("/api/notes/{id:int}/restore", async (int id, AppDbContext db) =>
 {
     var note = await db.Notes.FindAsync(id);

@@ -17,6 +17,7 @@ function getTodayDateString() {
 export default function CalendarSection({
   tasks,
   onSaveTask,
+  onToggleTask,
   onDeleteTask,
 }) {
   const [calendarDate, setCalendarDate] = useState(() => new Date());
@@ -35,6 +36,10 @@ export default function CalendarSection({
 
   const changeMonth = (direction) => {
     setCalendarDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + direction, 1));
+  };
+
+  const goToToday = () => {
+    setCalendarDate(new Date());
   };
 
   const openCreateForDay = (dateStr) => {
@@ -106,7 +111,7 @@ export default function CalendarSection({
               {dayTasks.map((t) => (
                 <div
                   key={t.id}
-                  className={`calendar-task-item priority-${t.priority} ${
+                  className={`calendar-task-item d-flex align-items-center gap-1 priority-${t.priority} ${
                     t.isCompleted ? 'completed' : ''
                   }`}
                   title={t.title}
@@ -115,8 +120,17 @@ export default function CalendarSection({
                     openEditModal(t);
                   }}
                 >
-                  {t.isCompleted ? '✅ ' : ''}
-                  {t.title}
+                  <span
+                    role="button"
+                    title={t.isCompleted ? 'Отметить невыполненной' : 'Отметить выполненной'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleTask?.(t.id);
+                    }}
+                  >
+                    {t.isCompleted ? '✅' : '☐'}
+                  </span>
+                  <span className="text-truncate">{t.title}</span>
                 </div>
               ))}
             </div>
@@ -154,13 +168,22 @@ export default function CalendarSection({
       <div className="card shadow-sm mb-4">
         <div className="card-body">
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm"
-              onClick={() => changeMonth(-1)}
-            >
-              Пред.
-            </button>
+            <div className="d-flex gap-1">
+              <button
+                type="button"
+                className="btn btn-outline-primary btn-sm"
+                onClick={() => changeMonth(-1)}
+              >
+                Пред.
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm"
+                onClick={goToToday}
+              >
+                Сегодня
+              </button>
+            </div>
             <h4 className="mb-0 fw-bold">
               {MONTH_NAMES[month]} {year}
             </h4>

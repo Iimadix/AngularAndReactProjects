@@ -90,6 +90,11 @@ export default function App() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
+  const handleEmptyTrash = () => {
+    setNotes((prev) => prev.filter((n) => !n.isDeleted));
+  };
+
+
   // === ЗАДАЧИ ===
   const handleSaveTask = (taskData) => {
     if (taskData.id !== null) {
@@ -192,6 +197,7 @@ export default function App() {
               onSoftDelete={handleSoftDeleteNote}
               onRestore={handleRestoreNote}
               onPermanentDelete={handlePermanentDeleteNote}
+              onEmptyTrash={handleEmptyTrash}
             />
           )}
 

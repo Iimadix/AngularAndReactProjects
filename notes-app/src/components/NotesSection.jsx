@@ -1,5 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import NoteModal from './NoteModal';
+
+function stripHtml(html) {
+  if (!html) return '';
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  return (div.textContent || div.innerText || '').trim();
+}
 
 export default function NotesSection({
   notes,
@@ -8,20 +15,50 @@ export default function NotesSection({
   onSoftDelete,
   onRestore,
   onPermanentDelete,
+  onEmptyTrash,
 }) {
   const [isViewingTrash, setIsViewingTrash] = useState(false);
   const [modalState, setModalState] = useState({ open: false, note: null });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
 
-  const activeNotes = notes
-    .filter((n) => !n.isDeleted)
-    .sort((a, b) => {
-      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-      return new Date(b.createdAt) - new Date(a.createdAt);
+  const baseList = useMemo(() => {
+    if (!isViewingTrash) {
+      return notes
+        .filter((n) => !n.isDeleted)
+        .sort((a, b) => {
+          if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        });
+    }
+    return notes
+      .filter((n) => n.isDeleted)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }, [notes, isViewingTrash]);
+
+  const categories = useMemo(() => {
+    const set = new Set();
+    baseList.forEach((n) => {
+      if (n.category && n.category.trim()) {
+        set.add(n.category.trim());
+      }
     });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'));
+  }, [baseList]);
 
-  const trashNotes = notes
-    .filter((n) => n.isDeleted)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const visibleNotes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return baseList.filter((n) => {
+      if (selectedCategory && (n.category || '').trim() !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const inTitle = (n.title || '').toLowerCase().includes(q);
+      const inCategory = (n.category || '').toLowerCase().includes(q);
+      const inText = stripHtml(n.content).toLowerCase().includes(q);
+      return inTitle || inCategory || inText;
+    });
+  }, [baseList, searchQuery, selectedCategory]);
 
   const openCreateModal = () => setModalState({ open: true, note: null });
   const openEditModal = (note) => setModalState({ open: true, note });
@@ -35,15 +72,31 @@ export default function NotesSection({
   return (
     <div className="container mt-4 position-relative">
       <div className="mx-auto" style={{ maxWidth: '600px' }}>
-        <div className="d-flex justify-content-between align-items-center mb-4">
+        <div className="d-flex justify-content-between align-items-center mb-3">
           <h2 className="mb-0">
             {isViewingTrash ? 'КОРЗИНА' : 'ЗАМЕТОЧКИ'}
           </h2>
-          <div>
+          <div className="d-flex align-items-center gap-2">
+            {isViewingTrash && baseList.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  if (window.confirm('Удалить все заметки из корзины навсегда? Это действие необратимо.')) {
+                    onEmptyTrash();
+                  }
+                }}
+              >
+                Очистить корзину
+              </button>
+            )}
             <button
               type="button"
-              className="btn btn-outline-secondary btn-sm me-2"
-              onClick={() => setIsViewingTrash((v) => !v)}
+              className="btn btn-outline-secondary btn-sm"
+              onClick={() => {
+                setIsViewingTrash((v) => !v);
+                setSelectedCategory('');
+              }}
             >
               {isViewingTrash ? '📝 К заметкам' : '🗑️ Корзина'}
             </button>
@@ -61,11 +114,52 @@ export default function NotesSection({
           </div>
         </div>
 
+        {/* Поиск и фильтр по тегу */}
+        <div className="row g-2 mb-3">
+          <div className="col-sm-7">
+            <div className="input-group input-group-sm">
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Поиск по заголовку и тексту..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setSearchQuery('')}
+                  title="Очистить поиск"
+                >
+                  &times;
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="col-sm-5">
+            <select
+              className="form-select form-select-sm"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+            >
+              <option value="">Все теги</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  #{cat}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {!isViewingTrash ? (
-          activeNotes.length === 0 ? (
-            <div className="text-center text-muted">Заметок пока нет.</div>
+          visibleNotes.length === 0 ? (
+            <div className="text-center text-muted">
+              {baseList.length === 0 ? 'Заметок пока нет.' : 'Ничего не найдено.'}
+            </div>
           ) : (
-            activeNotes.map((note) => (
+            visibleNotes.map((note) => (
               <div
                 key={note.id}
                 className={`card mb-3 shadow-sm note-card ${
@@ -119,15 +213,15 @@ export default function NotesSection({
 
                   <small className="text-muted d-block mb-2">
                     {note.createdAt
-                    ? new Date(note.createdAt).toLocaleString('ru-RU', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
+                      ? new Date(note.createdAt).toLocaleString('ru-RU', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false,
                         })
-                    : ''}
+                      : ''}
                   </small>
 
                   <div
@@ -154,10 +248,12 @@ export default function NotesSection({
               </div>
             ))
           )
-        ) : trashNotes.length === 0 ? (
-          <div className="text-center text-muted">Корзина пуста.</div>
+        ) : visibleNotes.length === 0 ? (
+          <div className="text-center text-muted">
+            {baseList.length === 0 ? 'Корзина пуста.' : 'В корзине ничего не найдено.'}
+          </div>
         ) : (
-          trashNotes.map((note) => (
+          visibleNotes.map((note) => (
             <div key={note.id} className="card mb-3 shadow-sm border-danger">
               <div className="card-body">
                 <h5 className="card-title fw-bold">{note.title}</h5>
